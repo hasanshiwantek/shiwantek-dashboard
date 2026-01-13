@@ -1,7 +1,10 @@
-import React, { useState } from "react";
-import { X, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { MoreVertical, X, Eye, EyeOff, ChevronDown, ChevronUp } from "lucide-react";
+import addUserIcon from "../assets/adduser-icon.svg";
 import { useDispatch, useSelector } from "react-redux";
+import { deleteUser, updateUser } from "../store/usersSlice";
 import { register } from "../store/authSlice";
+import { toast } from "react-toastify";
 
 const pageAccessOptions = [
   {
@@ -10,31 +13,72 @@ const pageAccessOptions = [
   },
   {
     page: "Order",
-    tabs: ["Order",
-      "Invoice",
-      "Customer",
-      "Vendor",
-      "Total price & Profit"]
+    tabs: ["Order", "Invoice", "Customer", "Vendor", "Total price & Profit"]
   },
-
 ];
 
-const CreateUserModal = ({ onClose }) => {
+// Helper function to convert page_name array to pageAccess object
+const convertPageNamesToPageAccess = (pageNames) => {
+  if (!pageNames || !Array.isArray(pageNames)) return {};
+  
+  const pageAccess = {};
+  
+  pageAccessOptions.forEach(option => {
+    const matchingTabs = option.tabs.filter(tab => 
+      pageNames.some(name => name.toLowerCase() === tab.toLowerCase())
+    );
+    
+    if (matchingTabs.length > 0) {
+      pageAccess[option.page] = matchingTabs;
+    }
+  });
+  
+  return pageAccess;
+};
+
+// Updated CreateUserModal with Edit Support
+export  const CreateUserModal = ({ onClose, editUser = null }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [expandedPages, setExpandedPages] = useState({});
+  const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
+  const { updateLoading } = useSelector((state) => state.users);
+  const roles = user?.roles;
+
+  const isEditMode = !!editUser;
+
+  // Initialize form with edit data if available
+  const getInitialPageAccess = () => {
+    if (!editUser) return {};
+    
+    // Check if page_access is an object with page_name array
+    if (editUser.page_access?.page_name) {
+      return convertPageNamesToPageAccess(editUser.page_access.page_name);
+    }
+    
+    // Fallback if it's already in the correct format
+    return editUser.page_access || {};
+  };
+
   const [formData, setFormData] = useState({
-    name: "",
-    email: "",
+    name: editUser?.name || "",
+    email: editUser?.email || "",
     password: "",
     confirmPassword: "",
-    role: "2",
-    pageAccess: {},
+    role: editUser?.role_id?.toString() || "2",
+    pageAccess: getInitialPageAccess(),
   });
   const [errors, setErrors] = useState({});
-    const dispatch = useDispatch();
-      const { user } = useSelector((state) => state.auth);
-        const roles = user?.roles
+
+  // Debug: Log the converted page access
+  useEffect(() => {
+    if (editUser) {
+      console.log("Edit User:", editUser);
+      console.log("Page Access from API:", editUser.page_access);
+      console.log("Converted Page Access:", getInitialPageAccess());
+    }
+  }, [editUser]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -45,16 +89,29 @@ const CreateUserModal = ({ onClose }) => {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "Enter a valid email";
     }
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (formData.password.length < 6) {
-      newErrors.password = "Min 6 characters";
+    
+    // Password validation only for create mode or if password is entered in edit mode
+    if (!isEditMode) {
+      if (!formData.password) {
+        newErrors.password = "Password is required";
+      } else if (formData.password.length < 6) {
+        newErrors.password = "Min 6 characters";
+      }
+      if (!formData.confirmPassword) {
+        newErrors.confirmPassword = "Confirm password is required";
+      } else if (formData.password !== formData.confirmPassword) {
+        newErrors.confirmPassword = "Passwords do not match";
+      }
+    } else if (formData.password) {
+      // In edit mode, only validate if password is provided
+      if (formData.password.length < 6) {
+        newErrors.password = "Min 6 characters";
+      }
+      if (formData.password !== formData.confirmPassword) {
+        newErrors.confirmPassword = "Passwords do not match";
+      }
     }
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Confirm password is required";
-    } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
-    }
+
     if (!formData.role) newErrors.role = "Role is required";
     if (Object.keys(formData.pageAccess).length === 0) {
       newErrors.pageAccess = "Select at least one page access";
@@ -64,44 +121,63 @@ const CreateUserModal = ({ onClose }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-const handleSubmit = (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  if (!validateForm()) return;
+    if (!validateForm()) return;
 
-  // Format page access for API - only selected tabs
-  const pageAccessArray = [];
-  Object.entries(formData.pageAccess).forEach(([page, tabs]) => {
-    if (tabs && tabs.length > 0) {
-      tabs.forEach((tab) => {
-        pageAccessArray.push(tab);
-      });
-    }
-  });
-
-  const payload = {
-    name: formData.name,
-    email: formData.email,
-    password: formData.password,
-    password_confirmation: formData.confirmPassword,
-    role_id: Number(formData.role),
-    page_name: pageAccessArray,
-  };
-  const result = dispatch(register(payload));
-
-  if (register.fulfilled.match(result)) {
-    toast.success("User created successfully", {
-      style: {
-        fontSize: "12px",
-        fontWeight: "bold",
-      },
+    // Format page access for API
+    const pageAccessArray = [];
+    Object.entries(formData.pageAccess).forEach(([page, tabs]) => {
+      if (tabs && tabs.length > 0) {
+        tabs.forEach((tab) => {
+          pageAccessArray.push(tab);
+        });
+      }
     });
-    reset();
-    onClose();
-    dispatch(fetchUsers());
-  }
-};
 
+    if (isEditMode) {
+      // Update user
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        role_id: Number(formData.role),
+        page_name: pageAccessArray,
+      };
+
+      // Only include password if it's provided
+      if (formData.password) {
+        payload.password = formData.password;
+        payload.password_confirmation = formData.confirmPassword;
+      }
+
+      const result = await dispatch(updateUser({ id: editUser.id, data: payload }));
+
+  if (updateUser.fulfilled.match(result)) {
+  onClose();
+} else {
+  toast.error("Failed to update user. Please try again."); // ❌ error toast
+}
+    } else {
+      // Create user
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        password_confirmation: formData.confirmPassword,
+        role_id: Number(formData.role),
+        page_name: pageAccessArray,
+      };
+
+      const result = await dispatch(register(payload));
+
+      if (register.fulfilled.match(result)) {
+        onClose();
+      } else {
+        toast.error("Failed to create user. Please try again.");
+      }
+    }
+  };
 
   const togglePageExpansion = (page) => {
     setExpandedPages(prev => ({
@@ -160,10 +236,12 @@ const handleSubmit = (e) => {
         </button>
 
         <h2 className="text-lg font-semibold text-gray-800 mb-2">
-          Create new user
+          {isEditMode ? "Edit user" : "Create new user"}
         </h2>
         <p className="text-sm text-gray-500 mb-6">
-          Fill in the details below to create a new user account.
+          {isEditMode 
+            ? "Update the user details below." 
+            : "Fill in the details below to create a new user account."}
         </p>
 
         <div className="space-y-4">
@@ -175,8 +253,9 @@ const handleSubmit = (e) => {
                 placeholder="e.g. John Doe"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className={`w-full mt-1 p-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${errors.name ? "border-red-400" : "border-gray-200"
-                  }`}
+                className={`w-full mt-1 p-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                  errors.name ? "border-red-400" : "border-gray-200"
+                }`}
               />
               <p className="text-xs text-red-500 min-h-[16px] mt-1">
                 {errors.name || " "}
@@ -190,8 +269,9 @@ const handleSubmit = (e) => {
                 placeholder="e.g. example@gmail.com"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className={`w-full mt-1 p-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${errors.email ? "border-red-400" : "border-gray-200"
-                  }`}
+                className={`w-full mt-1 p-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                  errors.email ? "border-red-400" : "border-gray-200"
+                }`}
               />
               <p className="text-xs text-red-500 min-h-[16px] mt-1">
                 {errors.email || " "}
@@ -201,15 +281,18 @@ const handleSubmit = (e) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm text-gray-600 font-medium">Password</label>
+              <label className="text-sm text-gray-600 font-medium">
+                Password {isEditMode && <span className="text-gray-400">(optional)</span>}
+              </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter secure password"
+                  placeholder={isEditMode ? "Leave blank to keep current" : "Enter secure password"}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className={`w-full mt-1 p-2 pr-10 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${errors.password ? "border-red-400" : "border-gray-200"
-                    }`}
+                  className={`w-full mt-1 p-2 pr-10 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                    errors.password ? "border-red-400" : "border-gray-200"
+                  }`}
                 />
                 <button
                   type="button"
@@ -226,7 +309,7 @@ const handleSubmit = (e) => {
 
             <div>
               <label className="text-sm text-gray-600 font-medium">
-                Confirm password
+                Confirm password {isEditMode && <span className="text-gray-400">(optional)</span>}
               </label>
               <div className="relative">
                 <input
@@ -234,8 +317,9 @@ const handleSubmit = (e) => {
                   placeholder="Re-enter password"
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  className={`w-full mt-1 p-2 pr-10 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${errors.confirmPassword ? "border-red-400" : "border-gray-200"
-                    }`}
+                  className={`w-full mt-1 p-2 pr-10 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                    errors.confirmPassword ? "border-red-400" : "border-gray-200"
+                  }`}
                 />
                 <button
                   type="button"
@@ -259,14 +343,15 @@ const handleSubmit = (e) => {
               <select
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className={`w-full mt-1 p-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${errors.role ? "border-red-400" : "border-gray-200"
-                  }`}
+                className={`w-full mt-1 p-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                  errors.role ? "border-red-400" : "border-gray-200"
+                }`}
               >
-              {roles?.map((role) => (
-    <option key={role.id} value={role.id}>
-      {role.name}
-    </option>
-  ))}
+                {roles?.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
               </select>
               <p className="text-xs text-red-500 min-h-[16px] mt-1">
                 {errors.role || " "}
@@ -291,8 +376,9 @@ const handleSubmit = (e) => {
                     className={`${index !== 0 ? "border-t border-gray-200" : ""}`}
                   >
                     <div
-                      className={`flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50 ${selected ? "bg-indigo-50" : ""
-                        }`}
+                      className={`flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50 ${
+                        selected ? "bg-indigo-50" : ""
+                      }`}
                       onClick={() => togglePageExpansion(item.page)}
                     >
                       <div className="flex items-center gap-2">
@@ -329,10 +415,11 @@ const handleSubmit = (e) => {
                             return (
                               <label
                                 key={tab}
-                                className={`text-xs px-3 py-1.5 rounded-lg border cursor-pointer transition ${isTabSelected
+                                className={`text-xs px-3 py-1.5 rounded-lg border cursor-pointer transition ${
+                                  isTabSelected
                                     ? "bg-indigo-600 text-white border-indigo-600"
                                     : "text-gray-700 border-gray-300 hover:bg-white"
-                                  }`}
+                                }`}
                               >
                                 <input
                                   type="checkbox"
@@ -359,31 +446,13 @@ const handleSubmit = (e) => {
 
           <button
             onClick={handleSubmit}
-            className="w-full mt-4 bg-indigo-600 text-white py-2 rounded-lg font-medium hover:bg-indigo-700"
+            disabled={updateLoading}
+            className="w-full mt-4 bg-indigo-600 text-white py-2 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Create user
+            {updateLoading ? "Updating..." : isEditMode ? "Update user" : "Create user"}
           </button>
         </div>
       </div>
     </div>
   );
 };
-
-// Demo wrapper
-export default function App() {
-  const [showModal, setShowModal] = useState(true);
-
-  return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      {!showModal && (
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-indigo-600 text-white px-6 py-2 rounded-lg"
-        >
-          Open Create User Modal
-        </button>
-      )}
-      {showModal && <CreateUserModal onClose={() => setShowModal(false)} />}
-    </div>
-  );
-}

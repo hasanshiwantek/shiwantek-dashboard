@@ -9,7 +9,7 @@ import grossprofit from "../assets/grossprofit-icon.svg";
 import StatsCard from "../components/StatsCard";
 import OrderCard from "../components/OrderCard";
 import UsersSection from "../components/UsersSection";
-import CreateUserModal from "../components/CreateUserModal";
+// import CreateUserModal from "../components/CreateUserModal";
 import { fetchOrders, fetchOrdersAdmin, fetchUsers } from "../store/usersSlice";
 import NotAllowed from "../components/notallowed/NotAllowed";
 import Pagination from "../components/Pagination";
@@ -417,7 +417,7 @@ const deliveredCount = orderData.filter(
         </div>
       )}
 
-      {showUserModal && <CreateUserModal onClose={() => setShowUserModal(false)} />}
+      {/* {showUserModal && <CreateUserModal onClose={() => setShowUserModal(false)} />} */}
     </>
   );
 };

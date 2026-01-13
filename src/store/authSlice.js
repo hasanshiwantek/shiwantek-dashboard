@@ -6,6 +6,7 @@ const initialState = {
   token: null,
     storeId: null, 
   isAuthenticated: false,
+  loginloading: false,
   loading: false,
   error: null,
 };
@@ -70,18 +71,18 @@ const authSlice = createSlice({
     // Login reducers
     builder
       .addCase(login.pending, (state) => {
-        state.loading = true;
+        state.loginloading = true;
         state.error = null;
       })
       .addCase(login.fulfilled, (state, action) => {
-        state.loading = false;
+        state.loginloading = false;
         state.isAuthenticated = true;
         state.user = action.payload.data || action.payload.data?.user;
         state.token = action.payload.token || action.payload.data?.token;
         state.error = null;
       })
       .addCase(login.rejected, (state, action) => {
-        state.loading = false;
+        state.loginloading = false;
         state.isAuthenticated = false;
         state.user = null;
         state.token = null;

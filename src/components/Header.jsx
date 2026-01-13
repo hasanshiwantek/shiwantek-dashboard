@@ -5,9 +5,9 @@ import { toast } from "react-toastify";
 import { LogOut, X, Plus } from "lucide-react";
 import { useForm } from "react-hook-form"; // ✅ import react-hook-form
 import logo from "../assets/header-logo.svg";
-import CreateUserModal from "./CreateUserModal";
 import { logoutManual } from "../store/authSlice";
 import { createSheetStore } from "../store/usersSlice";
+import { CreateUserModal } from "./CreateUserModal";
 
 const Header = () => {
   const navigate = useNavigate();

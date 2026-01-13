@@ -10,8 +10,8 @@ const initialState = {
   sheets: [],
   createLoading: false,
   updateLoading: false,
-  deleteLoading: false,
   fetchLoading: false,
+  deleteLoading: false,
   error: null,
 };
 
@@ -29,6 +29,41 @@ export const fetchUsers = createAsyncThunk(
     }
   }
 );
+
+
+// DELETE a user by ID
+export const deleteUser = createAsyncThunk(
+  "users/deleteUser",
+  async (id, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.delete(`auth/users/delete/${id}`);
+      return id; // return the deleted id so we can remove it from the state
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || error.message || "Failed to delete user");
+    }
+  }
+);
+
+// UPDATE user by ID
+export const updateUser = createAsyncThunk(
+  "users/updateUser",
+  async ({ id, data }, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.put(
+        `auth/users/update/${id}`,
+        data
+      );
+      return response.data; // updated user return karo
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update user"
+      );
+    }
+  }
+);
+
 
 export const fetchOrders = createAsyncThunk(
   'users/fetchOrders',
@@ -192,6 +227,40 @@ const usersSlice = createSlice({
         state.error = action.payload;
         state.users = [];
       })
+          // DELETE USER - PENDING
+    .addCase(deleteUser.pending, (state) => {
+      state.deleteLoading = true;
+      state.error = null;
+    })
+
+    // DELETE USER - FULFILLED
+    .addCase(deleteUser.fulfilled, (state, action) => {
+      state.deleteLoading = false;
+      // remove deleted user from list
+      state.users = state.users.filter(
+        (user) => user.id !== action.payload
+      );
+    })
+    .addCase(updateUser.pending, (state) => {
+      state.updateLoading = true;
+      state.error = null;
+    })
+    .addCase(updateUser.fulfilled, (state, action) => {
+      state.updateLoading = false;
+      state.users = state.users.map((user) =>
+        user.id === action.payload.id ? action.payload : user
+      );
+    })
+    .addCase(updateUser.rejected, (state, action) => {
+      state.updateLoading = false;
+      state.error = action.payload;
+    })
+
+    // DELETE USER - REJECTED
+    .addCase(deleteUser.rejected, (state, action) => {
+      state.deleteLoading = false;
+      state.error = action.payload;
+    })
       .addCase(fetchOrders.pending, (state) => {
         state.orderloading = true;
         state.error = null;

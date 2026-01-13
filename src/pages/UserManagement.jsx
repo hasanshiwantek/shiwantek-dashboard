@@ -1,104 +1,162 @@
 import React, { useEffect, useState, useMemo } from "react";
-import CreateUserModal from "../components/CreateUserModal";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchUsers } from "../store/usersSlice";
+import { CreateUserModal } from "../components/CreateUserModal";
 
-const UserManagement = () => {
+// Updated UsersSection Component
+const UsersSection = ({
+  users = [],
+  searchValue,
+  onSearchChange,
+  onCreateUserClick,
+  loading = false,
+  error = null,
+}) => {
+  const { user } = useSelector((state) => state?.auth);
   const dispatch = useDispatch();
-  const [showModal, setShowModal] = useState(false);
-  const { users, loading: usersLoading, error: usersError } = useSelector((state) => state.users);
-  const { user: authUser, token } = useSelector((state) => state.auth);
+  const roleId = user?.role_id;
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [editingUser, setEditingUser] = useState(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
-  // Fetch users when component mounts (token will be available)
-  useEffect(() => {
-    if (token) {
-      dispatch(fetchUsers());
-    }
-  }, [dispatch, token]);
+  const handleDeleteUser = (id) => {
+    const confirmDelete = window.confirm("Are you sure you want to delete this user?");
+    if (!confirmDelete) return;
 
-  // Filter out current user from the list
-  const filteredUsers = useMemo(() => {
-    if (!users || users.length === 0) return [];
-    if (!authUser || !authUser.id) return users;
-    
-    return users.filter((user) => user.id !== authUser.id);
-  }, [users, authUser]);
-
-  // Helper function to get role name
-  const getRoleName = (roles) => {
-    if (!roles || !Array.isArray(roles) || roles.length === 0) return "N/A";
-    const role = roles[0];
-    if (typeof role === 'object' && role.name) return role.name;
-    // Map numeric values to role names
-    if (role === 1 || (typeof role === 'object' && role.id === 1)) return "Admin";
-    if (role === 2 || (typeof role === 'object' && role.id === 2)) return "Sales Agent";
-    if (role === 3 || (typeof role === 'object' && role.id === 3)) return "Accountant";
-    return "N/A";
+    dispatch(deleteUser(id));
+    setOpenMenuId(null);
   };
 
-  // Helper function to get permission names
-  const getPermissionNames = (permissions) => {
-    if (!permissions || !Array.isArray(permissions) || permissions.length === 0) return "N/A";
-    return permissions.map((perm) => {
-      if (typeof perm === 'object' && perm.name) return perm.name;
-      // Map numeric values to permission names
-      if (perm === 1 || (typeof perm === 'object' && perm.id === 1)) return "View only";
-      if (perm === 2 || (typeof perm === 'object' && perm.id === 2)) return "View & Edit";
-      return "N/A";
-    }).join(", ");
+  const handleEditUser = (user) => {
+    console.log("Editing user:", user);
+    setEditingUser(user);
+    setOpenMenuId(null);
+  };
+
+  const handleCloseModal = () => {
+    setEditingUser(null);
+    setShowCreateModal(false);
   };
 
   return (
     <>
-      <div className="flex justify-between mb-4">
-        <h1 className="text-2xl font-bold">User Management</h1>
-        <button 
-          onClick={() => setShowModal(true)} 
-          className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
-        >
-          Add User
-        </button>
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col gap-4 relative overflow-hidden">
+        <div className="absolute bottom-6 right-6 w-28 h-28 bg-indigo-100 opacity-70 blur-3xl rounded-full pointer-events-none z-0" />
+        <div className="flex justify-between items-center">
+          <h2 className="font-semibold text-gray-800 text-lg">Users</h2>
+          <button className="text-sm bg-indigo-50 text-indigo-600 px-4 py-1.5 rounded-full hover:bg-indigo-100 transition">
+            View activity log
+          </button>
+        </div>
+
+        <div>
+          <label className="text-xs uppercase tracking-wide text-gray-500 font-medium mb-1 inline-block">
+            Enter name
+          </label>
+          <input
+            type="text"
+            placeholder="Enter name"
+            value={searchValue}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div className="space-y-3 relative z-10 h-[35rem] overflow-y-scroll">
+          {loading ? (
+            <p className="text-sm text-gray-500 text-center py-4">
+              Loading users...
+            </p>
+          ) : error ? (
+            <p className="text-sm text-red-500 text-center py-4">
+              {error}
+            </p>
+          ) : users.length > 0 ? (
+            users.map((user, i) => {
+              const userName = typeof user === 'object' ? user.name : user;
+              const userEmail = typeof user === 'object' ? user.email : '';
+              const userInitial = userName ? userName.charAt(0).toUpperCase() : '?';
+              const userId = typeof user === 'object' ? user.id : i;
+              
+              return (
+                <div
+                  key={userId}
+                  className="relative flex items-center justify-between bg-gray-50 rounded-xl px-4 py-2"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-white font-medium text-sm"
+                      style={{
+                        backgroundColor: `hsl(${(i * 45) % 360}, 70%, 55%)`,
+                      }}
+                    >
+                      {userInitial}
+                    </div>
+
+                    <div>
+                      <p className="text-gray-700 font-medium text-sm">{userName}</p>
+                      {userEmail && (
+                        <p className="text-xs text-gray-500">{userEmail}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <MoreVertical
+                      size={16}
+                      className="text-gray-400 cursor-pointer"
+                      onClick={() =>
+                        setOpenMenuId(openMenuId === userId ? null : userId)
+                      }
+                    />
+
+                    {openMenuId === userId && (
+                      <div className="absolute right-0 top-6 z-10 w-28 bg-white border rounded-lg shadow-md">
+                        <button
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                          onClick={() => handleEditUser(user)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                          onClick={() => handleDeleteUser(userId)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <p className="text-sm text-gray-500 text-center py-4">
+              No users found.
+            </p>
+          )}
+        </div>
+        
+        {[1, 2].includes(roleId) && (
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="absolute bottom-40 right-8 z-30 flex items-center justify-center rounded-full drop-shadow-xl hover:scale-105 transition"
+          >
+            <img src={addUserIcon} alt="Add user" className="w-16 h-16" />
+          </button>
+        )}
       </div>
 
-      {usersLoading ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
-          <p className="text-gray-500">Loading users...</p>
-        </div>
-      ) : usersError ? (
-        <div className="bg-red-50 border border-red-200 rounded-lg shadow p-8 text-center">
-          <p className="text-red-600">{usersError}</p>
-        </div>
-      ) : filteredUsers.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
-          <p className="text-gray-500">No users found.</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr className="border-b">
-                <th className="p-4 text-left text-sm font-semibold text-gray-700">Name</th>
-                <th className="p-4 text-left text-sm font-semibold text-gray-700">Email</th>
-                <th className="p-4 text-left text-sm font-semibold text-gray-700">Role</th>
-                <th className="p-4 text-left text-sm font-semibold text-gray-700">Permissions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map((u) => (
-                <tr key={u.id} className="border-b hover:bg-gray-50 transition">
-                  <td className="p-4 text-sm text-gray-900">{u.name || "N/A"}</td>
-                  <td className="p-4 text-sm text-gray-600">{u.email || "N/A"}</td>
-                  <td className="p-4 text-sm text-gray-700">{getRoleName(u.roles)}</td>
-                  <td className="p-4 text-sm text-gray-700">{getPermissionNames(u.permissions)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {/* Modals */}
+      {showCreateModal && (
+        <CreateUserModal onClose={handleCloseModal} />
       )}
-
-      {showModal && <CreateUserModal onClose={() => setShowModal(false)} />}
+      {editingUser && (
+        <CreateUserModal onClose={handleCloseModal} editUser={editingUser} />
+      )}
     </>
   );
 };
-export default UserManagement;
+
+export default UsersSection;

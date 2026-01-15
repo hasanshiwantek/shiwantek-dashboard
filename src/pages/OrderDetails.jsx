@@ -9,6 +9,7 @@ import TotalPriceProfitTab from "../components/OrderDetails/TotalPriceProfitTab"
 import { useDispatch, useSelector } from "react-redux";
 import NotAllowed from "../components/notallowed/NotAllowed";
 import { fetchSingleOrder, fetchSingleOrderAdmin } from "../store/usersSlice";
+import { AlertTriangle } from "lucide-react";
 
 const OrderDetails = () => {
   const dispatch = useDispatch();
@@ -21,7 +22,7 @@ const OrderDetails = () => {
   const { user } = useSelector((state) => state?.auth);
 
   const [activeTab, setActiveTab] = useState("order");
-
+   const hasDash = singleOrder?.order_id?.includes("-");
   // Format order data
   const formattedOrder = singleOrder?.data ? {
     orderId: singleOrder.data["Order#"],
@@ -185,9 +186,10 @@ dispatch(fetchSingleOrderAdmin({ orderId:orderId, sheetId: storeId?.sheet_id }))
           >
             <FaArrowLeft className="text-gray-600" />
           </button>
-          <h1 className="text-2xl font-semibold text-gray-700">
-            Order #{singleOrder?.order_id || 0}
-          </h1>
+        <h1 className={`text-2xl font-semibold flex items-center gap-2 ${hasDash ? "text-red-600" : "text-gray-700"}`}>
+  Order #{singleOrder?.order_id || 0}
+  {hasDash && <AlertTriangle size={20} className="text-red-600" />}
+</h1>
         </div>
 
         <div className="flex items-center gap-2">

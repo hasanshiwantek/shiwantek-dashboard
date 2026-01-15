@@ -246,18 +246,17 @@ options={[
                     onClick={() => setShowEntryReasonType(!showEntryReasonType)}
                     className="w-full flex items-center justify-between px-3 py-2 border rounded-lg bg-white text-sm text-gray-700 hover:bg-gray-50"
                   >
-                    <span>{orderData.entryReasonType || "REV"}</span>
-                    <ChevronDown size={16} className="text-gray-400" />
+                    <span>{orderData?.entryReason || "REV"}</span>
+                    {/* <ChevronDown size={16} className="text-gray-400" /> */}
                   </button>
-                  {showEntryReasonType && (
+                  {/* {showEntryReasonType && (
                     <Modal
                       title="Entry Reason Type"
-                      options={["REV", "REF", "NEW", "UPD"]}
-                      selected={orderData.entryReasonType}
+                      options={[orderData?.entryReason]}
                       onSelect={(v) => handleUpdateField("entryReasonType", v)}
                       onClose={() => setShowEntryReasonType(false)}
                     />
-                  )}
+                  )} */}
                 </div>
               </td>
 
@@ -268,10 +267,10 @@ options={[
                     onClick={() => setShowEntryReasonOrder(!showEntryReasonOrder)}
                     className="w-full flex items-center justify-between px-3 py-2 border rounded-lg bg-white text-sm text-gray-700 hover:bg-gray-50"
                   >
-                    <span>{orderData.entryReasonOrder || "New order"}</span>
-                    <ChevronDown size={16} className="text-gray-400" />
+                    <span>{orderData?.attachedOrder || "New order"}</span>
+                    {/* <ChevronDown size={16} className="text-gray-400" /> */}
                   </button>
-                  {showEntryReasonOrder && (
+                  {/* {showEntryReasonOrder && (
                     <Modal
                       title="Entry Reason Order"
                       options={["New order", "Update order", "Refund order", "Cancel order"]}
@@ -279,7 +278,7 @@ options={[
                       onSelect={(v) => handleUpdateField("entryReasonOrder", v)}
                       onClose={() => setShowEntryReasonOrder(false)}
                     />
-                  )}
+                  )} */}
                 </div>
               </td>
             </tr>

@@ -16,6 +16,7 @@ const Header = () => {
   const { storeloading, error } = useSelector((state) => state.users);
   const [showUserModal, setShowUserModal] = React.useState(false);
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
+   const roleId = user?.role_id;
 
   const {
     register,
@@ -55,7 +56,7 @@ const Header = () => {
             <span className="font-medium text-gray-800 text-sm">{user?.name || "User"}</span>
             <span className="text-xs text-gray-500">{storeId?.name}</span>
           </div>
-          {user?.role_id === 1 || user?.role_id === 2 &&  <button
+          {[1].includes(roleId) &&  <button
             onClick={() => navigate("/storeroles")}
             className="p-2 hover:bg-gray-100 rounded-full transition"
           >

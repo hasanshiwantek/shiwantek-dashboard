@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import orderIcon from "../assets/totalorders-icon.svg";
+import { AlertTriangle } from "lucide-react";
 
 const statusStyles = {
   delivered: "bg-green-50 text-green-700",
@@ -18,6 +19,7 @@ const OrderCard = ({ order }) => {
   const badgeClass = statusStyles[statusKey] || "bg-gray-100 text-gray-600";
   const orderDate = order.order_date ? new Date(order.order_date).toLocaleDateString() : "N/A";
   const price = order.price ? `$${order.price.toLocaleString()}` : "$0";
+  const hasDash = order.order_id?.includes("-");
 
   return (
     <Link
@@ -31,7 +33,14 @@ const OrderCard = ({ order }) => {
               <img src={orderIcon} alt="Order icon" className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-gray-900">#{order.order_id}</p>
+             <p
+  className={`text-sm font-semibold flex items-center gap-1 ${
+    hasDash ? "text-red-600" : "text-gray-900"
+  }`}
+>
+  #{order.order_id}
+  {hasDash && <AlertTriangle size={14} className="text-red-600" />}
+</p>
               <p className="text-xs text-gray-500 uppercase tracking-wide">Order</p>
             </div>
           </div>

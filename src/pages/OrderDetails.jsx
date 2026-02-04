@@ -104,6 +104,7 @@ const OrderDetails = () => {
     : [];
   
   const roleId = user?.role_id;
+  console.log("Formatted Order:", formattedOrder);
 
   // Fetch order on mount
   useEffect(() => {

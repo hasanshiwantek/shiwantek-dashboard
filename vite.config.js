@@ -8,32 +8,32 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/auth": {
-        target: "operations.advertsedge.com/api",
+        target: "https://operations.advertsedge.com/api",
         changeOrigin: true,
         secure: false,
       },
       "/orders": {
-        target: "operations.advertsedge.com/api",
+        target: "https://operations.advertsedge.com/api",
         changeOrigin: true,
         secure: false,
       },
       "/users/index": {
-        target: "operations.advertsedge.com/api",
+        target: "https://operations.advertsedge.com/api",
         changeOrigin: true,
         secure: false,
       },
       "/my-sheet-data": {
-        target: "operations.advertsedge.com/api",
+        target: "https://operations.advertsedge.com/api",
         changeOrigin: true,
         secure: false,
       },
       "/my-sheet-order?order_id=": {
-        target: "operations.advertsedge.com/api",
+        target: "https://operations.advertsedge.com/api",
         changeOrigin: true,
         secure: false,
       },
       "/my-sheet-data?sheet_id=": {
-        target: "operations.advertsedge.com/api",
+        target: "https://operations.advertsedge.com/api",
         changeOrigin: true,
         secure: false,
       },
